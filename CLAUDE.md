@@ -23,8 +23,8 @@ Then visit `http://localhost:8000` if using a local server. Changes to `game.js`
 
 ## Architecture (`game.js`)
 
-- **Board model**: `board` is a `ROWS × COLS` matrix; each cell is `0` (empty) or a color index `1–7` identifying the locked piece type.
-- **Pieces**: defined in `PIECES` as square matrices (index 0 unused/null). Rotation is done via `rotateCW` (transpose + reverse rows), not by storing pre-rotated states.
+- **Board model**: `board` is a `ROWS × COLS` matrix; each cell is `0` (empty) or a color index `1–8` identifying the locked piece type.
+- **Pieces**: defined in `PIECES` as square matrices (index 0 unused/null). Rotation is done via `rotateCW` (transpose + reverse rows), not by storing pre-rotated states. Piece 8 (`N`, nut) has a `0` in its own interior (`[[0,8,0],[8,0,8],[0,8,0]]`) — `collide`/`merge` already treat `0` as empty, so the hole passes through for free; once locked it traps a permanently unfillable board cell, since the piece's own block directly above the hole blocks any vertical approach to it.
 - **Collision** (`collide`): checks board bounds and overlap with already-locked cells for a given shape/offset.
 - **Wall kicks** (`tryRotate`): on rotation, tries offsets `[0, -1, 1, -2, 2]` in order and keeps the first that doesn't collide.
 - **Game loop** (`loop`): driven by `requestAnimationFrame`; accumulates elapsed time in `dropAccum` and advances the piece one row once `dropInterval` is exceeded, otherwise calls `lockPiece()`.
