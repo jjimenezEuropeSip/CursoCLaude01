@@ -1,0 +1,63 @@
+name: Claude Issue Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code for Issue Triage
+        id: claude-issue-triage
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+          prompt: |
+            Analiza el issue #${{ github.event.issue.number }} de este repositorio
+            (título y descripción actuales) y realiza dos tareas:
+
+            1. ETIQUETAS
+               - Revisa las labels existentes del repositorio con `gh label list`.
+               - Aplica al issue las que correspondan según su naturaleza
+                 (por ejemplo: bug, enhancement, question, documentation,
+                 duplicate, invalid, wontfix, good first issue, help wanted).
+               - Si falta una label de triage útil que no exista todavía
+                 (por ejemplo "needs-triage", "priority:high", "priority:low"),
+                 créala con `gh label create` usando un color coherente antes
+                 de aplicarla.
+               - Aplica las labels con:
+                 `gh issue edit ${{ github.event.issue.number }} --add-label "..."`.
+               - No quites labels que ya tenga el issue salvo que sean
+                 claramente incorrectas para el contenido actual.
+
+            2. DIAGNÓSTICO
+               - Publica un comentario en el issue con:
+                 `gh issue comment ${{ github.event.issue.number }} --body "..."`.
+               - El comentario debe incluir, en español:
+                 - Resumen del problema o petición en una frase.
+                 - Área(s) del código afectadas (revisa game.js, index.html,
+                   style.css y CLAUDE.md para ubicar las funciones/archivos
+                   relevantes; el proyecto es un Tetris vanilla JS sin
+                   dependencias, documentado en CLAUDE.md).
+                 - Causa probable o hipótesis del bug/petición.
+                 - Enfoque sugerido de solución a alto nivel, sin implementarla.
+                 - Riesgos o efectos colaterales a tener en cuenta al abordarla.
+
+            No modifiques archivos de código, no crees commits ni abras un
+            pull request: limítate a aplicar labels y publicar el comentario
+            de diagnóstico.
+
+          claude_args: |
+            --allowed-tools "Bash(gh label list:*),Bash(gh label create:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh issue view:*)"
