@@ -45,6 +45,10 @@ jobs:
             2. DIAGNÓSTICO
                - Publica un comentario en el issue con:
                  `gh issue comment ${{ github.event.issue.number }} --body "..."`.
+               - El comentario debe estar redactado en formato Markdown
+                 compatible con GitHub (encabezados, listas, negritas y
+                 bloques de código con ``` cuando corresponda), de forma
+                 que se renderice correctamente en la interfaz de GitHub.
                - El comentario debe incluir, en español:
                  - Resumen del problema o petición en una frase.
                  - Área(s) del código afectadas (revisa game.js, index.html,
