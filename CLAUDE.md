@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Classic Tetris implemented in vanilla JavaScript (ES6+) with HTML5 Canvas and CSS. No dependencies, no build process, no package.json — three files total:
 
-- `index.html` — DOM structure: main `#board` canvas (300×600), side panel (score/lines/level/next-piece preview/controls), pause/game-over overlay.
-- `style.css` — dark/retro arcade visual theme.
+- `index.html` — DOM structure: main `#board` canvas (300×600), side panel (theme toggle/score/lines/level/next-piece preview/controls), pause/game-over overlay.
+- `style.css` — dark/retro arcade visual theme (default) plus a light theme, both defined as CSS custom properties.
 - `game.js` — all game logic (~300 lines).
 
 ## Running the game
@@ -38,3 +38,10 @@ Then visit `http://localhost:8000` if using a local server. Changes to `game.js`
 ## Tunable constants (top of `game.js`)
 
 `COLS`, `ROWS`, `BLOCK` (cell size in px), `COLORS`, `LINE_SCORES`, initial `dropInterval`. If `COLS`/`ROWS`/`BLOCK` change, the `#board` canvas `width`/`height` in `index.html` must be updated to match (`COLS × BLOCK`, `ROWS × BLOCK`).
+
+## Theming (dark/light toggle)
+
+- All UI colors are CSS custom properties defined on `:root` (dark, default) and re-declared on `body.light-theme` (`style.css`). There is no separate light-theme stylesheet.
+- The toggle is a checkbox (`#theme-toggle`) in the side panel (`index.html`), styled as a switch via `.switch`/`.slider` in `style.css`.
+- `game.js` owns the theme state: `applyTheme(theme)` toggles the `light-theme` class on `<body>`, updates the checkbox, and persists the choice to `localStorage` (`THEME_KEY`); `initTheme()` reads the saved preference (defaulting to dark) and is called once at startup before `init()`.
+- The Canvas API doesn't inherit CSS variables, so the grid line color (`drawGrid`) is read from `--grid-line` via `getComputedStyle(document.body)` and cached in the module-level `gridColor`, refreshed on every `applyTheme` call. The board/next-piece canvas backgrounds are plain CSS (`var(--board-bg)`) since nothing is drawn there. Piece colors (`COLORS`) are shared across both themes and not re-parameterized.
