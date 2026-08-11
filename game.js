@@ -16,6 +16,18 @@ const COLORS = [
   '#b0bec5', // N - nut (challenge piece, hollow center)
 ];
 
+const PASTEL_COLORS = [
+  null,
+  '#a6e6ee', // I - pastel cyan
+  '#ffe9b0', // O - pastel yellow
+  '#dcb3e6', // T - pastel purple
+  '#bfe3c1', // S - pastel green
+  '#f2b6b6', // Z - pastel red
+  '#b6d7f7', // J - pastel blue
+  '#ffd6a8', // L - pastel orange
+  '#dde2e6', // N - pastel gray
+];
+
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -42,11 +54,14 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 
 const THEME_KEY = 'tetris-theme';
+const SKIN_KEY = 'tetris-skin';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let gridColor;
+let currentSkin;
 
 function applyTheme(theme) {
   document.body.classList.toggle('light-theme', theme === 'light');
@@ -58,6 +73,22 @@ function applyTheme(theme) {
 function initTheme() {
   const saved = localStorage.getItem(THEME_KEY);
   applyTheme(saved === 'light' ? 'light' : 'dark');
+}
+
+function applySkin(skin) {
+  document.body.classList.remove('skin-neon', 'skin-pastel', 'skin-pixel');
+  if (skin === 'neon' || skin === 'pastel' || skin === 'pixel') {
+    document.body.classList.add(`skin-${skin}`);
+  }
+  currentSkin = skin;
+  skinSelect.value = skin;
+  gridColor = getComputedStyle(document.body).getPropertyValue('--grid-line').trim();
+  localStorage.setItem(SKIN_KEY, skin);
+}
+
+function initSkin() {
+  const saved = localStorage.getItem(SKIN_KEY);
+  applySkin(['neon', 'pastel', 'pixel'].includes(saved) ? saved : 'retro');
 }
 
 function createBoard() {
@@ -176,13 +207,48 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+
+  if (currentSkin === 'neon') {
+    const color = COLORS[colorIndex];
+    context.shadowBlur = 12;
+    context.shadowColor = color;
+    context.fillStyle = color;
+    context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+    context.shadowBlur = 0;
+    // thin highlight
+    context.fillStyle = 'rgba(255,255,255,0.18)';
+    context.fillRect(x * size + 1, y * size + 1, size - 2, 2);
+  } else if (currentSkin === 'pastel') {
+    const color = PASTEL_COLORS[colorIndex];
+    context.fillStyle = color;
+    context.beginPath();
+    context.roundRect(x * size + 1, y * size + 1, size - 2, size - 2, 6);
+    context.fill();
+    // rounded highlight strip
+    context.fillStyle = 'rgba(255,255,255,0.35)';
+    context.beginPath();
+    context.roundRect(x * size + 1, y * size + 1, size - 2, 4, 3);
+    context.fill();
+  } else if (currentSkin === 'pixel') {
+    const color = COLORS[colorIndex];
+    context.fillStyle = color;
+    context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+    // dithered checkerboard overlay on two opposite quadrants
+    const half = (size - 2) / 2;
+    context.fillStyle = 'rgba(0,0,0,0.15)';
+    context.fillRect(x * size + 1, y * size + 1, half, half);
+    context.fillRect(x * size + 1 + half, y * size + 1 + half, half, half);
+  } else {
+    // retro (default)
+    const color = COLORS[colorIndex];
+    context.fillStyle = color;
+    context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+    // highlight
+    context.fillStyle = 'rgba(255,255,255,0.12)';
+    context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  }
+
   context.globalAlpha = 1;
 }
 
@@ -294,6 +360,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target === skinSelect || e.target === themeToggle) return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -324,5 +391,10 @@ themeToggle.addEventListener('change', () => {
   applyTheme(themeToggle.checked ? 'light' : 'dark');
 });
 
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+});
+
 initTheme();
+initSkin();
 init();
