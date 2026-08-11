@@ -253,3 +253,69 @@ kbd {
 #restart-btn:hover {
   background: var(--restart-hover);
 }
+
+/* ---- Skin selector ---- */
+.skin-select {
+  gap: 8px;
+}
+
+#skin-select {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--panel-label) 50%),
+    linear-gradient(135deg, var(--panel-label) 50%, transparent 50%);
+  background-position: calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+#skin-select:focus {
+  outline: 1px solid var(--accent);
+}
+
+/* ---- Skins ---- */
+body.skin-neon {
+  --board-bg: #05050a;
+  --board-border: #0ff0fc;
+  --grid-line: #10101c;
+}
+
+body.skin-neon.light-theme {
+  --board-bg: #05050a;
+  --board-border: #0ff0fc;
+  --grid-line: #10101c;
+}
+
+body.skin-pastel {
+  --board-bg: #fdf6f0;
+  --board-border: #e6d5e0;
+  --grid-line: #f0e4ea;
+}
+
+body.skin-pastel.light-theme {
+  --board-bg: #fdf6f0;
+  --board-border: #e6d5e0;
+  --grid-line: #f0e4ea;
+}
+
+body.skin-pixel {
+  --board-bg: #1a1a1a;
+  --board-border: #4a4a4a;
+  --grid-line: #2e2e2e;
+}
+
+body.skin-pixel.light-theme {
+  --board-bg: #1a1a1a;
+  --board-border: #4a4a4a;
+  --grid-line: #2e2e2e;
+}
