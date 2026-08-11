@@ -43,10 +43,27 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 
+const leaderboardList = document.getElementById('leaderboard-list');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
+const resetConfirm = document.getElementById('reset-confirm');
+const resetConfirmYes = document.getElementById('reset-confirm-yes');
+const resetConfirmNo = document.getElementById('reset-confirm-no');
+const overlayNameEntry = document.getElementById('overlay-name-entry');
+const nameInput = document.getElementById('name-input');
+const saveScoreBtn = document.getElementById('save-score-btn');
+const overlayLeaderboard = document.getElementById('overlay-leaderboard');
+const overlayLeaderboardList = document.getElementById('overlay-leaderboard-list');
+const overlayBestCombo = document.getElementById('overlay-best-combo');
+const overlayBestLines = document.getElementById('overlay-best-lines');
+
 const THEME_KEY = 'tetris-theme';
+const HIGHSCORES_KEY = 'tetris-highscores';
+const BEST_COMBO_KEY = 'tetris-best-combo';
+const BEST_LINES_KEY = 'tetris-best-lines';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let gridColor;
+let combo, sessionMaxCombo;
 
 function applyTheme(theme) {
   document.body.classList.toggle('light-theme', theme === 'light');
@@ -128,6 +145,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -155,7 +173,13 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  const cleared = clearLines();
+  if (cleared > 0) {
+    combo++;
+    sessionMaxCombo = Math.max(sessionMaxCombo, combo);
+  } else {
+    combo = 0;
+  }
   spawn();
 }
 
@@ -236,11 +260,104 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+function loadHighscores() {
+  try {
+    const raw = localStorage.getItem(HIGHSCORES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(e => e && typeof e.name === 'string' && Number.isFinite(e.score) && Number.isFinite(e.lines) && Number.isFinite(e.level));
+  } catch {
+    return [];
+  }
+}
+
+function saveHighscores(list) {
+  try {
+    localStorage.setItem(HIGHSCORES_KEY, JSON.stringify(list));
+  } catch {
+    // localStorage unavailable/full — leaderboard just won't persist this run.
+  }
+}
+
+function qualifiesForTop5(candidateScore, list) {
+  if (list.length < 5) return true;
+  return candidateScore >= list[list.length - 1].score;
+}
+
+function sameEntry(a, b) {
+  return !!a && !!b && a.name === b.name && a.score === b.score && a.lines === b.lines && a.level === b.level;
+}
+
+function renderLeaderboard(highlightEntry) {
+  const list = loadHighscores();
+  const bestCombo = Number(localStorage.getItem(BEST_COMBO_KEY)) || 0;
+  const bestLines = Number(localStorage.getItem(BEST_LINES_KEY)) || 0;
+
+  const buildList = (targetEl) => {
+    targetEl.innerHTML = '';
+    if (list.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'leaderboard-empty';
+      li.textContent = 'Sin records';
+      targetEl.appendChild(li);
+      return;
+    }
+    list.forEach(entry => {
+      const li = document.createElement('li');
+      li.textContent = `${entry.name} — ${entry.score.toLocaleString()}`;
+      if (sameEntry(entry, highlightEntry)) li.classList.add('highlight');
+      targetEl.appendChild(li);
+    });
+  };
+
+  buildList(leaderboardList);
+  buildList(overlayLeaderboardList);
+  overlayBestCombo.textContent = bestCombo;
+  overlayBestLines.textContent = bestLines;
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+
+  try {
+    const prevBestCombo = Number(localStorage.getItem(BEST_COMBO_KEY)) || 0;
+    if (sessionMaxCombo > prevBestCombo) {
+      localStorage.setItem(BEST_COMBO_KEY, String(sessionMaxCombo));
+    }
+    const prevBestLines = Number(localStorage.getItem(BEST_LINES_KEY)) || 0;
+    if (lines > prevBestLines) {
+      localStorage.setItem(BEST_LINES_KEY, String(lines));
+    }
+  } catch {
+    // localStorage unavailable/full — best-combo/best-lines just won't persist this run.
+  }
+
+  const highscores = loadHighscores();
+  if (qualifiesForTop5(score, highscores)) {
+    overlayNameEntry.classList.remove('hidden');
+    overlayLeaderboard.classList.add('hidden');
+    nameInput.value = '';
+    saveScoreBtn.onclick = () => {
+      const name = nameInput.value.trim() || '???';
+      const entry = { name, score, lines, level };
+      const updated = [...highscores, entry]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+      saveHighscores(updated);
+      overlayNameEntry.classList.add('hidden');
+      overlayLeaderboard.classList.remove('hidden');
+      renderLeaderboard(entry);
+    };
+    nameInput.focus();
+  } else {
+    overlayNameEntry.classList.add('hidden');
+    overlayLeaderboard.classList.remove('hidden');
+    renderLeaderboard();
+  }
+
   overlay.classList.remove('hidden');
 }
 
@@ -280,6 +397,8 @@ function init() {
   score = 0;
   lines = 0;
   level = 1;
+  combo = 0;
+  sessionMaxCombo = 0;
   paused = false;
   gameOver = false;
   dropInterval = 1000;
@@ -289,6 +408,8 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  overlayNameEntry.classList.add('hidden');
+  overlayLeaderboard.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -324,5 +445,26 @@ themeToggle.addEventListener('change', () => {
   applyTheme(themeToggle.checked ? 'light' : 'dark');
 });
 
+nameInput.addEventListener('keydown', e => {
+  if (e.code === 'Enter') saveScoreBtn.click();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  resetConfirm.classList.remove('hidden');
+});
+
+resetConfirmNo.addEventListener('click', () => {
+  resetConfirm.classList.add('hidden');
+});
+
+resetConfirmYes.addEventListener('click', () => {
+  localStorage.removeItem(HIGHSCORES_KEY);
+  localStorage.removeItem(BEST_COMBO_KEY);
+  localStorage.removeItem(BEST_LINES_KEY);
+  resetConfirm.classList.add('hidden');
+  renderLeaderboard();
+});
+
 initTheme();
+renderLeaderboard();
 init();

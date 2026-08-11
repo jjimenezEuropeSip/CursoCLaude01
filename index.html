@@ -49,6 +49,17 @@
             <li><kbd>P</kbd> pausa</li>
           </ul>
         </div>
+
+        <div class="panel-section records">
+          <span class="label">RECORDS</span>
+          <ol id="leaderboard-list" class="leaderboard-list"></ol>
+          <button id="reset-records-btn" class="reset-records-btn">Reiniciar records</button>
+          <div id="reset-confirm" class="reset-confirm hidden">
+            <span>¿Seguro?</span>
+            <button id="reset-confirm-yes">Sí</button>
+            <button id="reset-confirm-no">No</button>
+          </div>
+        </div>
       </aside>
     </div>
 
@@ -56,6 +67,21 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+
+        <div id="overlay-name-entry" class="overlay-name-entry hidden">
+          <input type="text" id="name-input" maxlength="10" placeholder="Tu nombre" aria-label="Nombre para el record" />
+          <button id="save-score-btn">Guardar</button>
+        </div>
+
+        <div id="overlay-leaderboard" class="overlay-leaderboard hidden">
+          <span class="label">TOP 5</span>
+          <ol id="overlay-leaderboard-list" class="leaderboard-list"></ol>
+          <div class="overlay-records-stats">
+            <span>Mejor combo: <b id="overlay-best-combo">0</b></span>
+            <span>Más líneas: <b id="overlay-best-lines">0</b></span>
+          </div>
+        </div>
+
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
